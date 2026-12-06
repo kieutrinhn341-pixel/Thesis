@@ -9,8 +9,10 @@ from pathlib import Path
 import numpy as np
 
 # ---------------------------------------------------------------- đường dẫn
-V4 = Path(os.environ.get("KLTN_V4", Path(__file__).resolve().parent)).resolve()
-RAW = Path(os.environ.get("KLTN_RAW", V4.parent)).resolve()
+# Mọi đường dẫn tính tương đối theo vị trí của module: kltn_v4.py nằm trong Notebook/,
+# nên thư mục gốc của kho là Notebook/.. (không dùng đường dẫn trên máy cá nhân).
+V4 = Path(os.environ.get("KLTN_V4", Path(__file__).resolve().parent.parent)).resolve()
+RAW = Path(os.environ.get("KLTN_RAW", V4 / "data_raw")).resolve()
 DATA = Path(os.environ.get("KLTN_V4_DATA", V4 / "data"))
 REP = V4 / "reports"
 FIG = V4 / "figures"
@@ -22,11 +24,17 @@ SEGMENTS = ["dev", "test"]
 
 
 def find_raw(name):
-    """Tìm tệp dữ liệu gốc; giải nén Kaggle đôi khi tạo thư mục trùng tên tệp."""
-    for p in (RAW / name / name, RAW / name, RAW / "data" / name):
+    """Tìm tệp dữ liệu gốc trong data_raw/ của kho (mặc định) hoặc thư mục KLTN_RAW.
+
+    Giải nén Kaggle đôi khi tạo thư mục trùng tên tệp (HI-Small_Trans.csv/HI-Small_Trans.csv),
+    nên trường hợp này cũng được tìm.
+    """
+    for p in (RAW / name / name, RAW / name):
         if p.is_file():
             return p
-    raise FileNotFoundError(f"Không thấy {name} trong {RAW}. Đặt biến môi trường KLTN_RAW.")
+    raise FileNotFoundError(
+        f"Không thấy {name} trong {RAW}. Đặt ba tệp Kaggle vào thư mục data_raw/ ở gốc kho "
+        f"hoặc đặt biến môi trường KLTN_RAW trỏ tới thư mục chứa chúng.")
 
 
 # ---------------------------------------------------------------- số liệu kết quả
@@ -90,6 +98,16 @@ def save_fig(fig, name, width=6.3):
         print(f"kiểm tra bố cục {name}:", {k: v for k, v in found.items() if v} or "không có lỗi")
     plt.close(fig)
     return path
+
+
+def comma(ax, axis="both"):
+    """Dấu phẩy thập phân cho nhãn trục tuyến tính (quy ước tiếng Việt)."""
+    from matplotlib.ticker import FuncFormatter
+    f = FuncFormatter(lambda v, p: f"{v:g}".replace(".", ","))
+    if axis in ("x", "both"):
+        ax.xaxis.set_major_formatter(f)
+    if axis in ("y", "both"):
+        ax.yaxis.set_major_formatter(f)
 
 
 # ---------------------------------------------------------------- thống kê
